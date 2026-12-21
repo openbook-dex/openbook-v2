@@ -104,7 +104,7 @@ just test-dev
 yarn build
 ```
 
-PDA derivation uses Solana Kit and requires Node.js 20.18 or newer. The public
+PDA derivation uses Solana Kit and requires Node.js 22.12 or newer. The public
 `findOpenOrdersIndexer` and `findOpenOrderAtIndex` methods are asynchronous, so
 callers should await their results.
 
