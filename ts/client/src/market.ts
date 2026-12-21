@@ -2,7 +2,7 @@ import {
   PublicKey,
   type Connection,
   type AccountInfo,
-  type Message,
+  MessageAccountKeys,
 } from '@solana/web3.js';
 import {
   type MarketAccount,
@@ -70,11 +70,8 @@ export async function findAllMarkets(
   const signatures = (
     await connection.getSignaturesForAddress(eventAuthority)
   ).map((x) => x.signature);
-  const batchSignatures: [string[]] = [[]];
   for (let i = 0; i < signatures.length; i += BATCH_TX_SIZE) {
-    batchSignatures.push(signatures.slice(0, BATCH_TX_SIZE));
-  }
-  for (const batch of batchSignatures) {
+    const batch = signatures.slice(i, i + BATCH_TX_SIZE);
     const allTxs = await connection.getTransactions(batch, {
       commitment: 'confirmed',
       maxSupportedTransactionVersion: 0,
@@ -84,19 +81,17 @@ export async function findAllMarkets(
         tx?.meta?.innerInstructions !== null &&
         tx?.meta?.innerInstructions !== undefined
       ) {
+        // Inner instructions index static keys, then writable and readonly lookups.
+        const keys = new MessageAccountKeys(
+          tx.transaction.message.staticAccountKeys,
+          tx.meta.loadedAddresses,
+        );
         for (const innerIns of tx.meta.innerInstructions) {
           const innerIx = innerIns.instructions?.[11];
           if (innerIx?.accounts?.[0] !== undefined) {
-            // validate key and program key
-            const eventAuthorityKey = innerIx.accounts[0];
-            const programKey = innerIx.programIdIndex;
             if (
-              (tx.transaction.message as Message).staticAccountKeys[
-                eventAuthorityKey
-              ].toString() !== eventAuthority.toString() ||
-              (tx.transaction.message as Message).staticAccountKeys[
-                programKey
-              ].toString() !== programId.toString()
+              !keys.get(innerIx.accounts[0])?.equals(eventAuthority) ||
+              !keys.get(innerIx.programIdIndex)?.equals(programId)
             ) {
               continue;
             } else {
