@@ -151,6 +151,11 @@
     "@nodelib/fs.scandir" "2.1.5"
     fastq "^1.6.0"
 
+"@solana-program/compute-budget@^0.18.1":
+  version "0.18.1"
+  resolved "https://registry.yarnpkg.com/@solana-program/compute-budget/-/compute-budget-0.18.1.tgz#f1dc18d28ef42ede5806dc948b89c1e53ed19bad"
+  integrity sha512-ZVWknu3XvF6NI3zAuT6TXV19lQ7iDPzToM9gwI6KnUlnzHHP3u7IAIzDM7hLueQ6T7vLGjIUjYFCVg4mLHRZcg==
+
 "@solana/accounts@8.7.0":
   version "8.7.0"
   resolved "https://registry.yarnpkg.com/@solana/accounts/-/accounts-8.7.0.tgz#a79759d1f1aaf3b3f50531b435bdb88d502fc728"

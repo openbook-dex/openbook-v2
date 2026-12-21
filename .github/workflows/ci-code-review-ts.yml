@@ -55,8 +55,8 @@ jobs:
       - name: Lint
         run: yarn lint
 
-      - name: Check PDA derivation
-        run: yarn ts-mocha -p tsconfig.cjs.json tests/pda.ts
+      - name: Check PDA derivation and compute estimation
+        run: yarn ts-mocha -p tsconfig.cjs.json tests/pda.ts tests/computeBudget.ts
 
   sast:
     name: Static security scan

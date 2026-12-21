@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.29.0",
+    "@solana-program/compute-budget": "^0.18.1",
     "@solana/kit": "^8.7.0",
     "@solana/spl-token": "^0.4.0",
     "@solana/web3.js": "^1.77.3",

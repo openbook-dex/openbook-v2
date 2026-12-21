@@ -59,6 +59,8 @@ export interface OpenBookClientOptions {
   idsSource?: IdsSource;
   postSendTxCallback?: ({ txid }: { txid: string }) => void;
   prioritizationFee?: number;
+  /** Simulate before signing unless the caller already set a compute limit. */
+  estimateComputeUnitLimit?: boolean;
   txConfirmationCommitment?: Commitment;
   referrerWallet?: PublicKey;
 }
@@ -128,6 +130,7 @@ export class OpenBookV2Client {
       {
         postSendTxCallback: this.postSendTxCallback,
         prioritizationFee: this.prioritizationFee,
+        estimateComputeUnitLimit: this.opts.estimateComputeUnitLimit,
         txConfirmationCommitment: this.txConfirmationCommitment,
         ...opts,
       },

@@ -5,10 +5,48 @@ import {
   ComputeBudgetProgram,
   MessageV0,
   type Signer,
-  type TransactionInstruction,
+  type SimulatedTransactionResponse,
+  TransactionInstruction,
   VersionedTransaction,
   Transaction,
 } from '@solana/web3.js';
+import {
+  getSetComputeUnitLimitInstruction,
+  getSetComputeUnitPriceInstruction,
+  MAX_COMPUTE_UNIT_LIMIT,
+  SET_COMPUTE_UNIT_LIMIT_DISCRIMINATOR,
+} from '@solana-program/compute-budget';
+import type { ReadonlyUint8Array } from '@solana/kit';
+
+function budgetIx(data: ReadonlyUint8Array): TransactionInstruction {
+  return new TransactionInstruction({
+    programId: ComputeBudgetProgram.programId,
+    keys: [],
+    data: Buffer.from(data.buffer, data.byteOffset, data.byteLength),
+  });
+}
+
+function estimatedLimitIx(
+  result: SimulatedTransactionResponse,
+): TransactionInstruction {
+  if (result.err !== null) {
+    throw new Error(`Compute simulation failed: ${JSON.stringify(result.err)}`);
+  }
+  const consumed = result.unitsConsumed;
+  if (
+    !consumed ||
+    !Number.isSafeInteger(consumed) ||
+    consumed < 0 ||
+    consumed > MAX_COMPUTE_UNIT_LIMIT
+  ) {
+    throw new Error('Invalid simulation unitsConsumed');
+  }
+  const units = Math.min(
+    MAX_COMPUTE_UNIT_LIMIT,
+    Math.ceil((consumed * 11) / 10),
+  );
+  return budgetIx(getSetComputeUnitLimitInstruction({ units }).data);
+}
 
 export async function sendTransaction(
   provider: AnchorProvider,
@@ -47,17 +85,39 @@ export async function sendTransaction(
 
   const payer = provider.wallet;
 
-  if (opts?.prioritizationFee !== null && opts.prioritizationFee !== 0) {
+  if (opts?.prioritizationFee != null && opts.prioritizationFee !== 0) {
     ixs = [createComputeBudgetIx(opts.prioritizationFee), ...ixs];
   }
 
-  const message = MessageV0.compile({
-    payerKey: payer.publicKey,
-    instructions: ixs,
-    recentBlockhash: latestBlockhash.blockhash,
-    addressLookupTableAccounts: alts,
-  });
-  let vtx = new VersionedTransaction(message);
+  const compile = (instructions: TransactionInstruction[]) =>
+    new VersionedTransaction(
+      MessageV0.compile({
+        payerKey: payer.publicKey,
+        instructions,
+        recentBlockhash: latestBlockhash.blockhash,
+        addressLookupTableAccounts: alts,
+      }),
+    );
+
+  if (
+    opts?.estimateComputeUnitLimit &&
+    !ixs.some(
+      (ix) =>
+        ix.programId.equals(ComputeBudgetProgram.programId) &&
+        ix.data[0] === SET_COMPUTE_UNIT_LIMIT_DISCRIMINATOR,
+    )
+  ) {
+    const provisional = getSetComputeUnitLimitInstruction({
+      units: MAX_COMPUTE_UNIT_LIMIT,
+    });
+    const probe = compile([budgetIx(provisional.data), ...ixs]);
+    const { value } = await connection.simulateTransaction(probe, {
+      sigVerify: false,
+      commitment: opts.preflightCommitment ?? provider.opts.preflightCommitment,
+    });
+    ixs = [estimatedLimitIx(value), ...ixs];
+  }
+  let vtx = compile(ixs);
 
   if (additionalSigners !== undefined && additionalSigners.length !== 0) {
     vtx.sign([...additionalSigners]);
@@ -128,10 +188,7 @@ export async function sendTransaction(
 export const createComputeBudgetIx = (
   microLamports: number,
 ): TransactionInstruction => {
-  const computeBudgetIx = ComputeBudgetProgram.setComputeUnitPrice({
-    microLamports,
-  });
-  return computeBudgetIx;
+  return budgetIx(getSetComputeUnitPriceInstruction({ microLamports }).data);
 };
 
 class OpenBookError extends Error {
