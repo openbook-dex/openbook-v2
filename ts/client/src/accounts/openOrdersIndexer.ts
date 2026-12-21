@@ -19,7 +19,7 @@ export class OpenOrdersIndexer {
     client: OpenBookV2Client,
     owner?: PublicKey,
   ): Promise<OpenOrdersIndexer> {
-    const pubkey = client.findOpenOrdersIndexer(owner);
+    const pubkey = await client.findOpenOrdersIndexer(owner);
     const account = await client.program.account.openOrdersIndexer.fetch(
       pubkey,
     );
@@ -30,7 +30,7 @@ export class OpenOrdersIndexer {
     client: OpenBookV2Client,
     owner?: PublicKey,
   ): Promise<OpenOrdersIndexer | null> {
-    const pubkey = client.findOpenOrdersIndexer(owner);
+    const pubkey = await client.findOpenOrdersIndexer(owner);
     const account =
       await client.program.account.openOrdersIndexer.fetchNullable(pubkey);
     return account && new OpenOrdersIndexer(client, pubkey, account);

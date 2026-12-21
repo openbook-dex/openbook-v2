@@ -8,6 +8,7 @@ import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
+import { deriveProgramAddress } from './pda';
 
 export const SideUtils = {
   Bid: { bid: {} },
@@ -76,15 +77,14 @@ export async function getAssociatedTokenAddress(
   programId = TOKEN_PROGRAM_ID,
   associatedTokenProgramId = ASSOCIATED_TOKEN_PROGRAM_ID,
 ): Promise<PublicKey> {
-  if (!allowOwnerOffCurve && !PublicKey.isOnCurve(owner.toBuffer()))
+  if (!allowOwnerOffCurve && !PublicKey.isOnCurve(owner.toBytes()))
     throw new Error('TokenOwnerOffCurve!');
 
-  const [address] = await PublicKey.findProgramAddress(
-    [owner.toBuffer(), programId.toBuffer(), mint.toBuffer()],
-    associatedTokenProgramId,
-  );
-
-  return address;
+  return await deriveProgramAddress(associatedTokenProgramId, [
+    owner.toBytes(),
+    programId.toBytes(),
+    mint.toBytes(),
+  ]);
 }
 
 export async function createAssociatedTokenAccountIdempotentInstruction(

@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v3
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'yarn'
 
       - name: Install dependencies
@@ -46,7 +46,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v3
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'yarn'
 
       - name: Install dependencies
@@ -54,6 +54,9 @@ jobs:
 
       - name: Lint
         run: yarn lint
+
+      - name: Check PDA derivation
+        run: yarn ts-mocha -p tsconfig.cjs.json tests/pda.ts
 
   sast:
     name: Static security scan

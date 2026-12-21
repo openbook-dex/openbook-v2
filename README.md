@@ -104,6 +104,10 @@ just test-dev
 yarn build
 ```
 
+PDA derivation uses Solana Kit and requires Node.js 20.18 or newer. The public
+`findOpenOrdersIndexer` and `findOpenOrderAtIndex` methods are asynchronous, so
+callers should await their results.
+
 ### TS Testing
 
 ```bash
@@ -111,4 +115,5 @@ export SOL_RPC_URL=https://a.b.c
 export KEYPAIR="[1,2,3,4,...]"
 yarn ts/client/src/test/market.ts
 yarn ts/client/src/test/openOrders.ts
+yarn ts-mocha -p tsconfig.cjs.json tests/pda.ts
 ```

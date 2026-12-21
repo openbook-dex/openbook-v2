@@ -12,7 +12,6 @@ import {
   TOKEN_PROGRAM_ID,
   createCloseAccountInstruction,
   createInitializeAccount3Instruction,
-  getAssociatedTokenAddressSync,
 } from '@solana/spl-token';
 import {
   type AccountInfo,
@@ -29,7 +28,8 @@ import {
 } from '@solana/web3.js';
 import { IDL, type OpenbookV2 } from './openbook_v2';
 import { sendTransaction } from './utils/rpc';
-import { SideUtils } from './utils/utils';
+import { getAssociatedTokenAddress, SideUtils } from './utils/utils';
+import { deriveProgramAddress } from './utils/pda';
 
 export type IdsSource = 'api' | 'static' | 'get-program-accounts';
 export type PlaceOrderArgs = IdlTypes<OpenbookV2>['PlaceOrderArgs'];
@@ -243,27 +243,26 @@ export class OpenBookV2Client {
       EventHeapSpace,
     );
 
-    const [marketAuthority] = PublicKey.findProgramAddressSync(
-      [Buffer.from('Market'), market.publicKey.toBuffer()],
-      this.program.programId,
-    );
+    const marketAuthority = await deriveProgramAddress(this.program.programId, [
+      'Market',
+      market.publicKey.toBytes(),
+    ]);
 
-    const baseVault = getAssociatedTokenAddressSync(
+    const baseVault = await getAssociatedTokenAddress(
       baseMint,
       marketAuthority,
       true,
     );
 
-    const quoteVault = getAssociatedTokenAddressSync(
+    const quoteVault = await getAssociatedTokenAddress(
       quoteMint,
       marketAuthority,
       true,
     );
 
-    const [eventAuthority] = PublicKey.findProgramAddressSync(
-      [Buffer.from('__event_authority')],
-      this.program.programId,
-    );
+    const eventAuthority = await deriveProgramAddress(this.program.programId, [
+      '__event_authority',
+    ]);
 
     const ix = await this.program.methods
       .createMarket(
@@ -338,12 +337,13 @@ export class OpenBookV2Client {
   }
 
   // Each owner has one open order indexer
-  public findOpenOrdersIndexer(owner: PublicKey = this.walletPk): PublicKey {
-    const [openOrdersIndexer] = PublicKey.findProgramAddressSync(
-      [Buffer.from('OpenOrdersIndexer'), owner.toBuffer()],
-      this.programId,
-    );
-    return openOrdersIndexer;
+  public async findOpenOrdersIndexer(
+    owner: PublicKey = this.walletPk,
+  ): Promise<PublicKey> {
+    return await deriveProgramAddress(this.programId, [
+      'OpenOrdersIndexer',
+      owner.toBytes(),
+    ]);
   }
 
   public async createOpenOrdersIndexer(
@@ -379,26 +379,22 @@ export class OpenBookV2Client {
   public async findAllOpenOrders(
     owner: PublicKey = this.walletPk,
   ): Promise<PublicKey[]> {
-    const indexer = this.findOpenOrdersIndexer(owner);
+    const indexer = await this.findOpenOrdersIndexer(owner);
     const indexerAccount = await this.deserializeOpenOrdersIndexerAccount(
       indexer,
     );
     return indexerAccount?.addresses ?? [];
   }
 
-  public findOpenOrderAtIndex(
+  public async findOpenOrderAtIndex(
     owner: PublicKey = this.walletPk,
     accountIndex: BN,
-  ): PublicKey {
-    const [openOrders] = PublicKey.findProgramAddressSync(
-      [
-        Buffer.from('OpenOrders'),
-        owner.toBuffer(),
-        accountIndex.toArrayLike(Buffer, 'le', 4),
-      ],
-      this.programId,
-    );
-    return openOrders;
+  ): Promise<PublicKey> {
+    return await deriveProgramAddress(this.programId, [
+      'OpenOrders',
+      owner.toBytes(),
+      Uint8Array.from(accountIndex.toArray('le', 4)),
+    ]);
   }
 
   public async findOpenOrdersForMarket(
@@ -432,7 +428,7 @@ export class OpenBookV2Client {
     let accountIndex = new BN(1);
 
     if (openOrdersIndexer == null)
-      openOrdersIndexer = this.findOpenOrdersIndexer(owner);
+      openOrdersIndexer = await this.findOpenOrdersIndexer(owner);
 
     try {
       const storedIndexer = await this.deserializeOpenOrdersIndexerAccount(
@@ -449,7 +445,10 @@ export class OpenBookV2Client {
       ixs.push(await this.createOpenOrdersIndexerIx(openOrdersIndexer, owner));
     }
 
-    const openOrdersAccount = this.findOpenOrderAtIndex(owner, accountIndex);
+    const openOrdersAccount = await this.findOpenOrderAtIndex(
+      owner,
+      accountIndex,
+    );
 
     ixs.push(
       await this.program.methods
@@ -886,7 +885,7 @@ export class OpenBookV2Client {
     openOrdersIndexer?: PublicKey,
   ): Promise<[TransactionInstruction, Signer[]]> {
     if (openOrdersIndexer == null) {
-      openOrdersIndexer = this.findOpenOrdersIndexer(owner.publicKey);
+      openOrdersIndexer = await this.findOpenOrdersIndexer(owner.publicKey);
     }
     if (openOrdersIndexer !== null) {
       const ix = await this.program.methods
@@ -952,7 +951,7 @@ export class OpenBookV2Client {
     openOrdersIndexer?: PublicKey,
   ): Promise<[TransactionInstruction, Signer[]]> {
     if (openOrdersIndexer == null) {
-      openOrdersIndexer = this.findOpenOrdersIndexer(owner.publicKey);
+      openOrdersIndexer = await this.findOpenOrdersIndexer(owner.publicKey);
     }
     if (openOrdersIndexer !== null) {
       const ix = await this.program.methods

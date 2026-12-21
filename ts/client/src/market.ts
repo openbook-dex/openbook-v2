@@ -19,6 +19,7 @@ import {
 } from '@coral-xyz/anchor';
 import { toNative, toUiDecimals } from './utils/utils';
 import Big from 'big.js';
+import { deriveProgramAddress } from './utils/pda';
 import { IDL, type OpenbookV2 } from './openbook_v2';
 const BATCH_TX_SIZE = 50;
 
@@ -61,10 +62,9 @@ export async function findAllMarkets(
   }
   const program = new Program<OpenbookV2>(IDL, programId, provider);
 
-  const [eventAuthority] = PublicKey.findProgramAddressSync(
-    [Buffer.from('__event_authority')],
-    programId,
-  );
+  const eventAuthority = await deriveProgramAddress(programId, [
+    '__event_authority',
+  ]);
   const marketsAll: Market[] = [];
 
   const signatures = (
