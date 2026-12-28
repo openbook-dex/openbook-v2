@@ -895,6 +895,7 @@ export class OpenBookV2Client {
           owner: owner.publicKey,
           openOrdersIndexer,
           solDestination: owner.publicKey,
+          tokenProgram: TOKEN_PROGRAM_ID,
         })
         .instruction();
 
