@@ -817,7 +817,7 @@ export class OpenBookV2Client {
     const ix = await this.program.methods
       .cancelOrder(orderId)
       .accounts({
-        signer: openOrdersAccount.owner,
+        signer: openOrdersDelegate?.publicKey ?? openOrdersAccount.owner,
         asks: market.asks,
         bids: market.bids,
         market: openOrdersAccount.market,
@@ -841,7 +841,7 @@ export class OpenBookV2Client {
     const ix = await this.program.methods
       .cancelOrderByClientOrderId(clientOrderId)
       .accounts({
-        signer: openOrdersAccount.owner,
+        signer: openOrdersDelegate?.publicKey ?? openOrdersAccount.owner,
         asks: market.asks,
         bids: market.bids,
         market: openOrdersAccount.market,
@@ -866,7 +866,7 @@ export class OpenBookV2Client {
     const ix = await this.program.methods
       .cancelAllOrders(side, limit)
       .accounts({
-        signer: openOrdersAccount.owner,
+        signer: openOrdersDelegate?.publicKey ?? openOrdersAccount.owner,
         asks: market.asks,
         bids: market.bids,
         market: openOrdersAccount.market,
@@ -893,8 +893,8 @@ export class OpenBookV2Client {
         .closeOpenOrdersIndexer()
         .accounts({
           owner: owner.publicKey,
-          openOrdersIndexer: market.asks,
-          solDestination: market.bids,
+          openOrdersIndexer,
+          solDestination: owner.publicKey,
           tokenProgram: TOKEN_PROGRAM_ID,
         })
         .instruction();
